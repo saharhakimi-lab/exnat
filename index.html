@@ -3,24 +3,77 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>שיעור למידה אינטראקטיבי: תרגום כתובות רשת (NAT)</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <title>שיעור למידה אינטראקטיבי: תרגום כתובות רשת (NAT &amp; PAT)</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;800&family=Heebo:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Heebo:wght=300;400;600;800&family=Fira+Code:wght=400;500;700&display=swap');
-        
+        :root {
+            --bg: #fbf8ee;
+            --paper: #ffffff;
+            --ink: #20150f;
+            --muted: #5a4a40;
+            --line: #e6d9bf;
+            --red: #b91c1c;
+            --red-text: #a11a1a;
+            --red-soft: #fcebe7;
+            --term: #0b5d73;
+            --term-soft: #e1f3f8;
+            --ok: #0b6b4a;
+            --ok-soft: #e0f5ec;
+            --bad: #a11a1a;
+            --bad-soft: #fcebe7;
+            --c-host: #0e7490;
+            --c-media: #047857;
+            --c-mid: #6d28d9;
+            --c-proto: #b45309;
+            --shadow: 0 10px 30px -12px rgba(120, 40, 20, 0.18);
+        }
+
+        body.dark {
+            --bg: #1a1412;
+            --paper: #251c18;
+            --ink: #f8efe7;
+            --muted: #d0c0b3;
+            --line: #43352d;
+            --red-text: #ff9b9b;
+            --red-soft: #3c1f1c;
+            --term: #7fdcf0;
+            --term-soft: #123640;
+            --ok: #6ee7b7;
+            --ok-soft: #12392b;
+            --bad: #ffb0b0;
+            --bad-soft: #432120;
+            --c-host: #5fd0e8;
+            --c-media: #5eead4;
+            --c-mid: #c4b5fd;
+            --c-proto: #fcd34d;
+            --shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.6);
+        }
+
+        * { box-sizing: border-box; }
+
+        html { font-size: 19px; }
+        @media (max-width: 600px) { html { font-size: 17px; } }
+
         body {
-            font-family: 'Heebo', sans-serif;
-            background-color: #fdfbf7;
-            color: #7f1d1d;
-            overflow-x: hidden;
+            margin: 0;
+            font-family: 'Heebo', 'Assistant', sans-serif;
+            font-weight: 500;
+            line-height: 1.75;
+            background: var(--bg);
+            color: var(--ink);
+            transition: background-color 0.25s ease, color 0.25s ease;
         }
 
-        .terminal-text {
-            font-family: 'Fira Code', monospace;
-        }
+        .hidden { display: none !important; }
 
-        /* Bi-directional isolation helpers */
+        :focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; }
+
+        button, select { font-family: inherit; cursor: pointer; }
+
         .dir-ltr {
             direction: ltr;
             unicode-bidi: isolate;
@@ -31,440 +84,1410 @@
             unicode-bidi: isolate;
         }
 
-        .word-btn {
-            transition: transform 0.1s, background-color 0.2s, box-shadow 0.2s;
-        }
-        .word-btn:active {
-            transform: scale(0.93);
+        /* תיבות מונחים באנגלית בסגנון האקדמיה */
+        .english-term-box {
+            display: inline-block;
+            direction: ltr;
+            unicode-bidi: isolate;
+            white-space: nowrap;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.82em;
+            font-weight: 700;
+            line-height: 1.5;
+            padding: 0 0.45em;
+            margin: 0 0.15em;
+            border-radius: 7px;
+            border: 1.5px solid var(--term);
+            background: var(--term-soft);
+            color: var(--term);
+            vertical-align: baseline;
         }
 
-        /* Crazy Glow Effect */
-        .crazy-avatar {
-            box-shadow: 0 0 15px #f59e0b, 0 0 30px #ef4444;
+        /* כותרת ראשית */
+        .site-header {
+            background: var(--paper);
+            border-bottom: 2px solid var(--line);
         }
 
-        /* Interactive Terminal Token */
-        .cmd-token {
+        .header-inner {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .avatar-wrap {
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .brand img {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 3px solid var(--red);
+            object-fit: cover;
+            background: #fff;
+            display: block;
+        }
+
+        .pro-badge {
+            position: absolute;
+            bottom: -4px;
+            right: -4px;
+            background: #ffd400;
+            color: #20150f;
+            border: 2px solid var(--paper);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.6rem;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 999px;
+            line-height: 1.2;
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-family: 'Rubik', sans-serif;
+            font-weight: 800;
+            font-size: 1.45rem;
+            line-height: 1.25;
+            color: var(--red-text);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .brand p {
+            margin: 2px 0 0;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            color: var(--muted);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .progress-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 48px;
+            padding: 6px 14px;
+            border-radius: 14px;
+            border: 2px solid var(--red);
+            background: var(--red-soft);
+            color: var(--red-text);
+            font-weight: 800;
+            font-size: 0.92rem;
+        }
+
+        .progress-pill .lvl-num {
+            font-family: 'Rubik', sans-serif;
+            font-size: 1.15rem;
+        }
+
+        .level-jump-select {
+            min-height: 36px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            border: 2px solid var(--red);
+            background: var(--paper);
+            color: var(--ink);
+            font-size: 0.82rem;
+            font-weight: 700;
+        }
+
+        .teacher-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 48px;
+            padding: 0 20px;
+            border-radius: 12px;
+            border: 2px solid var(--red);
+            background: var(--red);
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.92rem;
+            text-decoration: none;
+            transition: background-color 0.15s ease;
+        }
+
+        .teacher-btn:hover { background: #991b1b; border-color: #991b1b; }
+
+        .icon-btn {
+            min-height: 48px;
+            padding: 0 16px;
+            border-radius: 12px;
+            border: 2px solid var(--line);
+            background: var(--paper);
+            color: var(--ink);
+            font-size: 0.9rem;
+            font-weight: 700;
+            transition: border-color 0.15s ease;
+        }
+
+        .icon-btn:hover { border-color: var(--red); }
+
+        /* פריסה ראשית */
+        main {
+            max-width: 1240px;
+            margin: 22px auto 0;
+            padding: 0 20px 50px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 22px;
+            align-items: start;
+        }
+
+        @media (max-width: 960px) {
+            main { grid-template-columns: 1fr; }
+        }
+
+        .col-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel {
+            background: var(--paper);
+            border: 2px solid var(--line);
+            border-radius: 22px;
+            padding: clamp(18px, 3vw, 28px);
+            box-shadow: var(--shadow);
+        }
+
+        .panel.accent-red { border-top: 8px solid var(--red); }
+        .panel.accent-host { border-top: 8px solid var(--c-host); }
+        .panel.accent-mid { border-top: 8px solid var(--c-mid); }
+        .panel.accent-proto { border-top: 8px solid var(--c-proto); }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .panel-title {
+            margin: 0;
+            font-family: 'Rubik', sans-serif;
+            font-weight: 800;
+            font-size: 1.25rem;
+            line-height: 1.35;
+            color: var(--red-text);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge-active {
+            background: #ffd400;
+            color: #20150f;
+            border: 2px solid #20150f;
+            font-size: 0.78rem;
+            font-weight: 800;
+            padding: 2px 12px;
+            border-radius: 999px;
+        }
+
+        /* חלונית מתקפלת (Cheat Sheet) */
+        .cheat-panel {
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .cheat-toggle {
+            width: 100%;
+            min-height: 58px;
+            padding: 14px 22px;
+            background: var(--paper);
+            color: var(--red-text);
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            text-align: right;
+            font-size: 1rem;
+            font-weight: 800;
+            transition: background-color 0.15s ease;
+        }
+
+        .cheat-toggle:hover { background: var(--red-soft); }
+
+        .cheat-arrow {
+            font-size: 0.9rem;
+            transition: transform 0.25s ease;
+        }
+
+        .cheat-arrow.open { transform: rotate(180deg); }
+
+        .cheat-body {
+            padding: 18px 22px;
+            border-top: 2px solid var(--line);
+            background: var(--bg);
+            display: grid;
+            gap: 12px;
+        }
+
+        .cheat-item {
+            background: var(--paper);
+            border: 2px solid var(--line);
+            border-radius: 14px;
+            padding: 12px 16px;
+        }
+
+        .cheat-item strong {
+            display: block;
+            margin-bottom: 4px;
+            color: var(--red-text);
+            font-size: 0.92rem;
+        }
+
+        .cheat-cmd {
+            display: block;
+            direction: ltr;
+            text-align: left;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--term);
+            background: var(--term-soft);
+            padding: 6px 10px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        /* טקסט משימה */
+        .mission-body {
+            font-size: 1.05rem;
+            font-weight: 700;
+            line-height: 1.8;
+            color: var(--ink);
+        }
+
+        .level-nav-bar {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 2px solid var(--line);
+            flex-wrap: wrap;
+        }
+
+        .nav-mini-btn {
+            min-height: 44px;
+            padding: 0 16px;
+            border-radius: 12px;
+            border: 2px solid var(--line);
+            background: var(--bg);
+            color: var(--ink);
+            font-size: 0.88rem;
+            font-weight: 800;
+            transition: border-color 0.15s ease;
+        }
+
+        .nav-mini-btn:hover:not(:disabled) { border-color: var(--red); color: var(--red-text); }
+        .nav-mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        /* תרשים רשת וטבלת כתובות */
+        .diagram-img-wrap {
+            position: relative;
+            background: #ffffff;
+            border: 2px solid var(--line);
+            border-radius: 16px;
+            overflow: hidden;
+            cursor: pointer;
+            margin-bottom: 14px;
+            min-height: 220px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .diagram-img-wrap img {
+            width: 100%;
+            max-height: 360px;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto;
+            transition: transform 0.25s ease;
+        }
+
+        .diagram-img-wrap:hover img { transform: scale(1.02); }
+
+        .diagram-iframe-fallback {
+            width: 100%;
+            height: 340px;
+            border: none;
+            display: block;
+        }
+
+        .zoom-hint-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .zoom-hint-text {
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+
+        .diagram-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn-outline {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 44px;
+            padding: 0 14px;
+            border-radius: 12px;
+            border: 2px solid var(--line);
+            background: var(--bg);
+            color: var(--ink);
+            font-size: 0.85rem;
+            font-weight: 800;
+            text-decoration: none;
+        }
+
+        .btn-outline:hover { border-color: var(--red); color: var(--red-text); }
+
+        .table-wrap {
+            overflow-x: auto;
+            border: 2px solid var(--line);
+            border-radius: 14px;
+        }
+
+        table.nat-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+            font-size: 0.85rem;
+        }
+
+        .nat-table thead {
+            background: var(--red);
+            color: #ffffff;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .nat-table th {
+            padding: 10px 8px;
+            font-weight: 700;
+            border-inline-end: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .nat-table th:last-child { border-inline-end: none; }
+
+        .nat-table td {
+            padding: 12px 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            background: var(--bg);
+            color: var(--ink);
+            border-inline-end: 2px solid var(--line);
+            direction: ltr;
+        }
+
+        .nat-table td:last-child { border-inline-end: none; }
+        .nat-table td.highlight-local { color: var(--red-text); }
+        .nat-table td.highlight-global { color: var(--term); }
+
+        /* בחירת מנגנון NAT */
+        .mode-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        @media (min-width: 520px) {
+            .mode-grid { grid-template-columns: repeat(4, 1fr); }
+        }
+
+        .mode-btn {
+            min-height: 54px;
+            padding: 8px 10px;
+            border-radius: 14px;
+            border: 2px solid var(--line);
+            background: var(--bg);
+            color: var(--ink);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.82rem;
+            font-weight: 700;
+            text-align: center;
             transition: all 0.15s ease;
         }
-        .cmd-token:hover {
-            background-color: rgba(220, 38, 38, 0.3);
-            color: #fca5a5;
-            text-decoration: line-through;
+
+        .mode-btn:hover { border-color: var(--red); }
+
+        .mode-btn.active {
+            background: var(--red);
+            border-color: var(--red);
+            color: #ffffff;
         }
 
-        /* Teacher Badge & Panel Styles */
-        .teacher-panel-badge {
+        /* מסוף Cisco */
+        .terminal-box {
+            background: #181311;
+            border: 2px solid var(--line);
+            border-radius: 22px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            color: #f8efe7;
+            display: flex;
+            flex-direction: column;
+            min-height: 250px;
+        }
+
+        .terminal-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 12px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid #3a2e28;
+            flex-wrap: wrap;
+        }
+
+        .prompt-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 0.92rem;
+            color: #ffd400;
+            direction: ltr;
+        }
+
+        .term-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .term-ctrl-btn {
+            min-height: 36px;
+            padding: 0 12px;
+            border-radius: 10px;
+            border: 1px solid #4c3d35;
+            background: #261e1b;
+            color: #e6d9bf;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .term-ctrl-btn:hover { border-color: #ffd400; color: #ffd400; }
+        .term-ctrl-btn.danger:hover { border-color: #ff8080; color: #ff8080; }
+
+        .terminal-screen {
+            flex-grow: 1;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.98rem;
+            direction: ltr;
+            text-align: left;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            align-content: flex-start;
+            gap: 8px;
+            min-height: 110px;
+            padding: 4px 0;
+        }
+
+        .mode-tag-inline {
+            font-size: 0.78rem;
+            color: #9e8c80;
+            user-select: none;
+        }
+
+        .cmd-token {
+            background: #2b221e;
+            color: #ffd400;
+            border: 1.5px solid #52423a;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s ease;
+        }
+
+        .cmd-token:hover {
+            background: #4a1c1c;
+            border-color: #ff8080;
+            color: #ffb0b0;
+        }
+
+        .cursor-blink {
+            color: #ffd400;
+            font-weight: 700;
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+
+        .terminal-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid #3a2e28;
+            flex-wrap: wrap;
+        }
+
+        .selected-mode-text {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: #b5a498;
+        }
+
+        .run-btn {
+            min-height: 50px;
+            padding: 0 24px;
+            border-radius: 14px;
+            border: 2px solid #ffd400;
+            background: var(--red);
+            color: #ffffff;
+            font-size: 0.98rem;
+            font-weight: 800;
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            background-color: #7f1d1d;
-            color: #fef3c7;
-            border: 1px solid #f59e0b;
-            padding: 8px 16px;
-            border-radius: 20px;
-            font-size: 14px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+            transition: background-color 0.15s ease, transform 0.1s ease;
         }
 
-        .teacher-panel-badge:hover {
-            background-color: #b91c1c;
-            color: #ffffff;
-            transform: translateY(-2deg);
+        .run-btn:hover { background: #991b1b; }
+        .run-btn:active { transform: scale(0.97); }
+
+        /* בנק רכיבי פקודה */
+        .word-bank-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            direction: ltr;
+            text-align: left;
+        }
+
+        .word-chip {
+            min-height: 44px;
+            padding: 6px 14px;
+            border-radius: 12px;
+            border: 2px solid var(--line);
+            background: var(--bg);
+            color: var(--ink);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.84rem;
+            font-weight: 700;
+            transition: all 0.15s ease;
+        }
+
+        .word-chip:hover {
+            border-color: var(--red);
+            background: var(--red-soft);
+            color: var(--red-text);
+        }
+
+        .word-chip:active { transform: scale(0.95); }
+
+        /* משוב ורפלקציה */
+        .feedback-box {
+            border-radius: 18px;
+            padding: 18px 22px;
+            font-size: 1rem;
+            line-height: 1.7;
+        }
+
+        .feedback-box.ok {
+            background: var(--ok-soft);
+            color: var(--ok);
+            border: 2px solid var(--ok);
+        }
+
+        .feedback-box.bad {
+            background: var(--bad-soft);
+            color: var(--bad);
+            border: 2px solid var(--bad);
+        }
+
+        .feedback-title {
+            margin: 0 0 6px;
+            font-family: 'Rubik', sans-serif;
+            font-weight: 800;
+            font-size: 1.15rem;
+        }
+
+        .feedback-body {
+            margin: 0;
+            font-weight: 700;
+        }
+
+        .reflection-box {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 2px solid currentColor;
+        }
+
+        .reflection-label {
+            display: block;
+            font-weight: 800;
+            font-size: 0.9rem;
+            margin-bottom: 4px;
+        }
+
+        .reflection-body {
+            margin: 0;
+            font-size: 0.92rem;
+            font-weight: 500;
+        }
+
+        /* חלונית מורה */
+        .teacher-answers {
+            background: var(--paper);
+            border: 2px solid var(--ok);
+            border-top: 8px solid var(--ok);
+            border-radius: 22px;
+            padding: 22px;
+            box-shadow: var(--shadow);
+        }
+
+        .teacher-answers h3 {
+            margin: 0 0 12px;
+            font-family: 'Rubik', sans-serif;
+            font-weight: 800;
+            font-size: 1.15rem;
+            color: var(--ok);
+        }
+
+        .teacher-answers ol {
+            margin: 0;
+            padding-left: 22px;
+            direction: ltr;
+            text-align: left;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            display: grid;
+            gap: 8px;
+        }
+
+        .ans-tag {
+            color: var(--red-text);
+            font-weight: 700;
+        }
+
+        /* מודאל הצגת תמונה מוגדלת (Lightbox) */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 120;
+            background: rgba(0, 0, 0, 0.94);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+        }
+
+        .lightbox-scroll {
+            width: 100%;
+            height: calc(100vh - 120px);
+            overflow: auto;
+            display: flex;
+        }
+
+        .lightbox-scroll img {
+            display: block;
+            margin: auto;
+            width: 90vw;
+            max-width: none;
+            height: auto;
+            border-radius: 12px;
+            background: #fff;
+        }
+
+        .lightbox-bar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 12px;
+        }
+
+        .lightbox-bar button {
+            min-height: 50px;
+            padding: 0 20px;
+            border-radius: 12px;
+            border: 2px solid #fff;
+            background: #000;
+            color: #fff;
+            font-size: 0.92rem;
+            font-weight: 800;
+        }
+
+        .lightbox-bar button.close { background: #b91c1c; }
+
+        /* כותרת תחתונה */
+        footer {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 20px 20px 110px;
+            border-top: 2px solid var(--line);
+            display: flex;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            align-items: center;
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+
+        footer button {
+            min-height: 44px;
+            padding: 0 16px;
+            border-radius: 10px;
+            border: 2px solid var(--line);
+            background: var(--paper);
+            color: var(--muted);
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        footer button:hover { border-color: var(--red); color: var(--red-text); }
+
+        /* הודעת Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 50%;
+            transform: translate(50%, 30px);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 200;
+            max-width: calc(100vw - 32px);
+            padding: 14px 22px;
+            border-radius: 14px;
+            background: var(--ink);
+            color: var(--bg);
+            font-size: 0.95rem;
+            font-weight: 700;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+
+        .toast.show { opacity: 1; transform: translate(50%, 0); }
+
+        /* בוט עזרה אישי צף */
+        .bot {
+            position: fixed;
+            bottom: 16px;
+            left: 16px;
+            z-index: 90;
+        }
+
+        .bot-fab {
+            width: 76px;
+            height: 76px;
+            padding: 0;
+            border-radius: 50%;
+            border: 3px solid var(--red);
+            background: #fff;
+            overflow: hidden;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+            animation: floatBot 4s ease-in-out infinite;
+        }
+
+        .bot-fab img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+        .bot-card {
+            width: min(310px, calc(100vw - 32px));
+            background: var(--paper);
+            color: var(--ink);
+            border: 2px solid var(--line);
+            border-radius: 18px;
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+            overflow: hidden;
+        }
+
+        .bot.collapsed .bot-card { display: none; }
+        .bot:not(.collapsed) .bot-fab { display: none; }
+
+        .bot-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 14px;
+            background: var(--red);
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.85rem;
+        }
+
+        .bot-top button {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            font-size: 1rem;
+        }
+
+        .bot-body { padding: 14px; text-align: center; }
+        .bot-body img {
+            width: 66px;
+            height: 66px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--red);
+        }
+        .bot-body p { margin: 8px 0 12px; font-size: 0.85rem; line-height: 1.6; }
+
+        .bot-link {
+            display: block;
+            padding: 12px;
+            border-radius: 12px;
+            background: var(--red);
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.9rem;
+            text-decoration: none;
+        }
+
+        .bot-link:hover { background: #991b1b; }
+
+        @keyframes floatBot {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .bot-fab { animation: none; }
+            * { transition: none !important; }
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col pb-24">
+<body>
 
-    <!-- כותרת ראשית עם אוואטר -->
-    <header class="bg-red-900 text-amber-50 p-4 md:p-5 shadow-xl flex justify-between items-center relative z-20 border-b-4 border-amber-500">
-        <div class="flex items-center gap-4">
-            <div class="relative group">
-                <div class="w-14 h-14 md:w-16 md:h-16 rounded-full border-2 border-amber-400 overflow-hidden bg-slate-950 crazy-avatar animate-pulse flex-shrink-0 transition-transform duration-300 group-hover:scale-110">
-                    <img src="https://lh3.googleusercontent.com/d/1BHxytxfATgrv3wpk_8slqpRX08p2Dzml" alt="NAT Master Avatar" class="w-full h-full object-cover">
+    <header class="site-header">
+        <div class="header-inner">
+            <div class="brand">
+                <div class="avatar-wrap">
+                    <img src="https://lh3.googleusercontent.com/d/1BHxytxfATgrv3wpk_8slqpRX08p2Dzml=s0" alt="NAT Master Avatar">
+                    <span class="pro-badge dir-ltr">PRO</span>
                 </div>
-                <span class="absolute -bottom-1 -right-1 bg-amber-400 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full uppercase border border-red-900 shadow dir-ltr">PRO</span>
+                <div>
+                    <h1>תרגול מתקדם: <span class="english-term-box">NAT &amp; PAT</span></h1>
+                    <p>סימולטור פקודות <span class="english-term-box">Cisco</span> אינטראקטיבי לבניית תצורות רשת</p>
+                </div>
             </div>
-            
-            <div>
-                <h1 class="text-xl md:text-2xl font-black flex items-center gap-2">
-                    תרגול מתקדם: <bdi dir="ltr">NAT &amp; PAT</bdi>
-                </h1>
-                <p class="text-xs md:text-sm text-red-200 mt-0.5">סימולטור פקודות <bdi dir="ltr">Cisco</bdi> אינטראקטיבי לבניית תצורות רשת</p>
-            </div>
-        </div>
 
-        <div class="text-left font-bold text-amber-300 bg-red-950/60 px-4 py-2 rounded-xl border border-red-800 shadow-inner">
-            <div class="text-xs text-red-300">התקדמות במסלול</div>
-            שלב <span id="level-display" class="text-lg text-amber-400">1</span> / <span id="total-levels">10</span>
+            <div class="header-actions">
+                <div class="progress-pill" aria-live="polite">
+                    <span>שלב <span id="level-display" class="lvl-num">1</span> / <span id="total-levels">11</span></span>
+                    <select id="level-jump" class="level-jump-select" aria-label="מעבר מהיר למשימה" onchange="jumpToLevel(this.value)"></select>
+                </div>
+                <button class="teacher-btn" onclick="unlockTeacherAnswers()">🔒 מורה</button>
+                <button class="icon-btn" id="darkToggleBtn" onclick="toggleDark()">🌙 מצב לילה</button>
+            </div>
         </div>
     </header>
 
-    <main class="flex-grow p-4 md:p-6 grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-7xl mx-auto w-full relative z-10">
-        
-        <!-- עמודה ימנית -->
-        <div class="flex flex-col gap-6">
-            
+    <main>
+        <!-- עמודה ימנית: תזכורת, הגדרת המשימה, תרשים רשת וטבלת תרגום -->
+        <div class="col-stack">
+
             <!-- חלונית מתקפלת (Cheat Sheet) -->
-            <div class="bg-white rounded-xl shadow border border-red-200 overflow-hidden transition-all duration-300">
-                <button onclick="toggleCheatSheet()" class="w-full bg-red-50 p-4 text-right text-red-800 font-bold flex justify-between items-center hover:bg-red-100 transition-colors">
-                    <span class="flex items-center gap-2">
-                        <i data-lucide="book-open" class="w-5 h-5 text-red-700"></i>
-                        תזכורת: מבני פקודות <bdi dir="ltr">NAT</bdi> נפוצים (לחץ לפתיחה/כינון)
-                    </span>
-                    <i id="cheat-sheet-icon" data-lucide="chevron-down" class="w-5 h-5 transition-transform duration-300"></i>
+            <div class="panel cheat-panel">
+                <button class="cheat-toggle" onclick="toggleCheatSheet()" aria-expanded="false" id="cheat-toggle-btn">
+                    <span>📖 תזכורת: מבני פקודות <span class="english-term-box">NAT</span> נפוצים (לחץ לפתיחה/כיווץ)</span>
+                    <span id="cheat-sheet-icon" class="cheat-arrow">▼</span>
                 </button>
-                <div id="cheat-sheet-content" class="p-4 hidden bg-white border-t border-red-100 text-xs md:text-sm text-red-950 space-y-2">
-                    <div class="p-2 bg-red-50/50 rounded border border-red-100">
-                        <strong class="text-red-800"><bdi dir="ltr">Static NAT:</bdi></strong> 
-                        <span class="terminal-text text-red-700 font-bold block text-left dir-ltr" dir="ltr">ip nat inside source static [local-ip] [global-ip]</span>
+                <div id="cheat-sheet-content" class="cheat-body hidden">
+                    <div class="cheat-item">
+                        <strong><span class="english-term-box">Static NAT</span></strong>
+                        <code class="cheat-cmd" dir="ltr">ip nat inside source static [local-ip] [global-ip]</code>
                     </div>
-                    <div class="p-2 bg-red-50/50 rounded border border-red-100">
-                        <strong class="text-red-800"><bdi dir="ltr">Dynamic NAT:</bdi></strong> 
-                        <span class="terminal-text text-red-700 font-bold block text-left dir-ltr" dir="ltr">ip nat inside source list [acl] pool [pool-name]</span>
+                    <div class="cheat-item">
+                        <strong><span class="english-term-box">Dynamic NAT</span></strong>
+                        <code class="cheat-cmd" dir="ltr">ip nat inside source list [acl] pool [pool-name]</code>
                     </div>
-                    <div class="p-2 bg-red-50/50 rounded border border-red-100">
-                        <strong class="text-red-800"><bdi dir="ltr">PAT (Overload):</bdi></strong> 
-                        <span class="terminal-text text-red-700 font-bold block text-left dir-ltr" dir="ltr">ip nat inside source list [acl] interface [int-name] overload</span>
+                    <div class="cheat-item">
+                        <strong><span class="english-term-box">PAT (Overload)</span></strong>
+                        <code class="cheat-cmd" dir="ltr">ip nat inside source list [acl] interface [int-name] overload</code>
                     </div>
                 </div>
             </div>
 
             <!-- הגדרת המשימה -->
-            <div class="bg-white rounded-xl p-6 shadow border border-red-200">
-                <div class="flex items-center justify-between mb-3">
-                    <h2 class="text-xl font-bold text-red-800 flex items-center gap-2">
-                        <i data-lucide="target" class="w-6 h-6 text-red-600"></i>
-                        הגדרת המשימה
-                    </h2>
-                    <span id="task-type-badge" class="bg-amber-100 text-amber-900 text-xs font-bold px-2.5 py-1 rounded-full border border-amber-300">משימה פעילה</span>
+            <section class="panel accent-red">
+                <div class="panel-header">
+                    <h2 class="panel-title">🎯 הגדרת המשימה</h2>
+                    <span id="task-type-badge" class="badge-active">משימה פעילה</span>
                 </div>
-                <div id="mission-text" class="text-lg leading-relaxed text-slate-800 font-semibold">
-                    טוען משימה...
+                <div id="mission-text" class="mission-body">
+                    משימה 1 (<span class="english-term-box">Static NAT</span>): עליך לאפשר גישה קבועה מבחוץ לשרת הארגוני <span class="english-term-box">192.168.1.10</span>. קשר אותו באופן סטטי לכתובת הציבורית החיצונית <span class="english-term-box">200.100.10.1</span>.
                 </div>
-            </div>
+                <div class="level-nav-bar">
+                    <button class="nav-mini-btn" id="prev-level-btn" onclick="prevLevel()">◀ משימה קודמת</button>
+                    <button class="nav-mini-btn" id="next-level-btn" onclick="nextLevel()">משימה הבאה ▶</button>
+                </div>
+            </section>
 
             <!-- תמונת תרשים הרשת וטבלת תרגום כתובות -->
-            <div class="bg-white rounded-xl p-6 shadow border border-red-200 flex-grow relative overflow-hidden flex flex-col justify-between gap-4">
-                <h3 class="text-xs font-bold text-red-700 uppercase tracking-wider flex items-center justify-between">
-                    <span class="flex items-center gap-2">
-                        <i data-lucide="network" class="w-4 h-4"></i> תרשים רשת ותרגום כתובות
-                    </span>
-                    <span class="text-[11px] text-slate-500 font-normal">(לחץ על התמונה להגדלה)</span>
-                </h3>
-                
-                <!-- תמונת הדיאגרמה (בלחיצה נפתחת בגודל מלא) -->
-                <div onclick="openImageModal()" class="w-full h-64 md:h-80 bg-slate-50 rounded-lg border border-slate-200 overflow-hidden relative group cursor-pointer shadow-inner">
-                    <img id="topology-img" src="https://lh3.googleusercontent.com/d/1bQ_xoRwNzWYF3SMIxGDf3YNzqO8YMtvx" alt="NAT Topology" class="w-full h-full object-cover transition-transform duration-500 ease-in-out group-hover:scale-105">
-                    <div class="absolute inset-0 bg-slate-900/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white font-bold text-sm">
-                        <i data-lucide="maximize-2" class="w-5 h-5"></i>
-                        <span>לחץ להגדלה</span>
+            <section class="panel accent-host">
+                <div class="panel-header">
+                    <h3 class="panel-title">🌐 תרשים רשת ותרגום כתובות</h3>
+                </div>
+
+                <div class="diagram-img-wrap" id="diagram-container" onclick="openLightbox()">
+                    <img id="topology-img" src="https://lh3.googleusercontent.com/d/1bQ_xoRwNzWYF3SMIxGDf3YNzqO8YMtvx=s0" alt="תרשים רשת NAT">
+                    <iframe id="topology-iframe" class="diagram-iframe-fallback hidden" title="תצוגה מקדימה של תרשים הרשת"></iframe>
+                </div>
+
+                <div class="zoom-hint-bar">
+                    <span class="zoom-hint-text">לחץ על התרשים להגדלה וזום חופשי</span>
+                    <div class="diagram-actions">
+                        <button class="btn-outline" onclick="openLightbox()">🔍 פתח תרשים במסך מלא</button>
+                        <a id="drive-direct-link" class="btn-outline" href="https://drive.google.com/file/d/1bQ_xoRwNzWYF3SMIxGDf3YNzqO8YMtvx/view?usp=drivesdk" target="_blank" rel="noopener">🔗 פתח תמונה ב-Drive</a>
                     </div>
                 </div>
 
-                <!-- טבלת תרגום כתובות -->
-                <div class="overflow-x-auto border border-red-200 rounded-lg">
-                    <table class="w-full text-xs md:text-sm text-center font-mono">
-                        <thead class="bg-red-900 text-amber-100 font-sans font-bold">
+                <div class="table-wrap">
+                    <table class="nat-table">
+                        <thead>
                             <tr>
-                                <th class="p-2 border-b border-red-800">Inside Local</th>
-                                <th class="p-2 border-b border-red-800">Inside Global</th>
-                                <th class="p-2 border-b border-red-800">Outside Local</th>
-                                <th class="p-2 border-b border-red-800">Outside Global</th>
+                                <th>Inside Local</th>
+                                <th>Inside Global</th>
+                                <th>Outside Local</th>
+                                <th>Outside Global</th>
                             </tr>
                         </thead>
-                        <tbody class="bg-red-50/40 text-slate-800 font-bold">
+                        <tbody>
                             <tr>
-                                <td id="src-label" class="p-2.5 border-b border-red-100 dir-ltr text-red-800" dir="ltr">---</td>
-                                <td id="dest-label" class="p-2.5 border-b border-red-100 dir-ltr text-amber-800" dir="ltr">---</td>
-                                <td id="outside-local-label" class="p-2.5 border-b border-red-100 dir-ltr text-slate-600" dir="ltr">---</td>
-                                <td id="outside-global-label" class="p-2.5 border-b border-red-100 dir-ltr text-slate-600" dir="ltr">---</td>
+                                <td id="src-label" class="highlight-local">192.168.1.10</td>
+                                <td id="dest-label" class="highlight-global">200.100.10.1</td>
+                                <td id="outside-local-label">172.16.0.1</td>
+                                <td id="outside-global-label">172.16.0.1</td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </section>
         </div>
 
-        <!-- עמודה שמאלית -->
-        <div class="flex flex-col gap-6">
-            
+        <!-- עמודה שמאלית: בחירת סוג NAT, מסוף Cisco, בנק מילים, משוב וחלונית מורה -->
+        <div class="col-stack">
+
             <!-- בחירת סוג NAT -->
-            <div class="bg-white rounded-xl p-5 shadow border border-red-200">
-                <label class="block text-sm font-bold text-red-900 mb-3 flex items-center gap-2">
-                    <i data-lucide="sliders" class="w-4 h-4"></i> בחר את סוג מנגנון ה-<bdi dir="ltr">NAT</bdi> למשימה זו:
-                </label>
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs font-bold" id="mode-selector">
-                    <button onclick="setNatMode('static')" id="btn-mode-static" class="mode-btn p-2.5 rounded-lg border text-center transition-all bg-red-50 border-red-200 text-red-900 hover:bg-red-100 dir-ltr" dir="ltr">Static NAT</button>
-                    <button onclick="setNatMode('dynamic')" id="btn-mode-dynamic" class="mode-btn p-2.5 rounded-lg border text-center transition-all bg-red-50 border-red-200 text-red-900 hover:bg-red-100 dir-ltr" dir="ltr">Dynamic NAT</button>
-                    <button onclick="setNatMode('pat')" id="btn-mode-pat" class="mode-btn p-2.5 rounded-lg border text-center transition-all bg-red-50 border-red-200 text-red-900 hover:bg-red-100 dir-ltr" dir="ltr">PAT (Overload)</button>
-                    <button onclick="setNatMode('interface')" id="btn-mode-interface" class="mode-btn p-2.5 rounded-lg border text-center transition-all bg-red-50 border-red-200 text-red-900 hover:bg-red-100 dir-ltr" dir="ltr">Interface</button>
+            <section class="panel accent-proto">
+                <div class="panel-header">
+                    <h3 class="panel-title">⚙️ בחר את סוג מנגנון ה-<span class="english-term-box">NAT</span> למשימה זו:</h3>
                 </div>
-            </div>
+                <div class="mode-grid" id="mode-selector">
+                    <button onclick="setNatMode('static')" id="btn-mode-static" class="mode-btn dir-ltr" dir="ltr">Static NAT</button>
+                    <button onclick="setNatMode('dynamic')" id="btn-mode-dynamic" class="mode-btn dir-ltr" dir="ltr">Dynamic NAT</button>
+                    <button onclick="setNatMode('pat')" id="btn-mode-pat" class="mode-btn dir-ltr" dir="ltr">PAT (Overload)</button>
+                    <button onclick="setNatMode('interface')" id="btn-mode-interface" class="mode-btn dir-ltr" dir="ltr">Interface</button>
+                </div>
+            </section>
 
             <!-- מסוף Cisco -->
-            <div class="bg-slate-950 border-2 border-slate-800 rounded-xl p-5 shadow-2xl flex flex-col h-64 relative">
-                <div class="flex justify-between items-center border-b border-slate-800 pb-2 mb-3 text-xs font-mono text-slate-400">
-                    <span id="prompt-display" class="text-amber-400 font-bold dir-ltr" dir="ltr">Router(config)#</span>
-                    <div class="flex gap-3 items-center">
-                        <button onclick="removeLastWord()" class="hover:text-amber-300 transition-colors flex items-center gap-1 text-slate-400 cursor-pointer">
-                            <i data-lucide="delete" class="w-3.5 h-3.5"></i> מחק מילה אחרונה
-                        </button>
-                        <span class="text-slate-700">|</span>
-                        <button onclick="clearTerminal()" class="hover:text-red-400 transition-colors flex items-center gap-1 cursor-pointer">
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> נקה מסוף
-                        </button>
+            <section class="terminal-box" aria-label="מסוף פקודות Cisco">
+                <div class="terminal-top">
+                    <span id="prompt-display" class="prompt-label" dir="ltr">Router(config)#</span>
+                    <div class="term-controls">
+                        <button onclick="removeLastWord()" class="term-ctrl-btn">⌫ מחק מילה אחרונה</button>
+                        <button onclick="clearTerminal()" class="term-ctrl-btn danger">🗑️ נקה מסוף</button>
                     </div>
                 </div>
-                
-                <div id="terminal-screen" class="terminal-text text-lg text-amber-300 flex-grow overflow-y-auto leading-relaxed tracking-wide dir-ltr text-left flex flex-wrap items-center gap-x-2 gap-y-1 content-start" dir="ltr">_</div>
-                
-                <div class="flex justify-between items-center mt-4 pt-2 border-t border-slate-900">
-                    <span id="selected-mode-tag" class="text-[11px] font-mono text-slate-500 uppercase">סוג: טרם נבחר</span>
-                    <button onclick="executeCommand()" class="bg-red-700 hover:bg-red-600 text-white font-bold px-6 py-2 rounded-lg shadow-lg flex items-center gap-2 transition-all word-btn text-sm cursor-pointer">
+
+                <div id="terminal-screen" class="terminal-screen" dir="ltr">_</div>
+
+                <div class="terminal-bottom">
+                    <span id="selected-mode-tag" class="selected-mode-text">סוג: טרם נבחר</span>
+                    <button onclick="executeCommand()" class="run-btn">
                         <span>הרץ פקודה</span>
-                        <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                        <span>▶</span>
                     </button>
                 </div>
-            </div>
+            </section>
 
             <!-- בנק מילים -->
-            <div class="bg-white rounded-xl p-5 shadow border border-red-200">
-                <h3 class="text-sm font-bold text-red-900 mb-3 flex items-center gap-2">
-                    <i data-lucide="key-round" class="w-4 h-4"></i> בנק רכיבי פקודה (לחץ להרכבה):
-                </h3>
-                <div id="word-bank" class="flex flex-wrap gap-2 dir-ltr text-left" dir="ltr"></div>
-            </div>
+            <section class="panel accent-mid">
+                <div class="panel-header">
+                    <h3 class="panel-title">🔑 בנק רכיבי פקודה (לחץ להרכבה):</h3>
+                </div>
+                <div id="word-bank" class="word-bank-grid" dir="ltr"></div>
+            </section>
 
             <!-- משוב ורפלקציה -->
-            <div id="feedback-box" class="bg-white border rounded-xl p-5 hidden transition-all shadow-md">
-                <h4 id="feedback-title" class="font-bold text-base mb-1.5 flex items-center gap-2"></h4>
-                <p id="feedback-text" class="text-slate-800 text-sm leading-relaxed"></p>
-                
-                <div id="reflection-box" class="mt-4 pt-3 border-t border-green-200 hidden">
-                    <span class="text-xs font-bold text-green-900 block mb-1">💡 נקודה לרפלקציה לימודית:</span>
-                    <p id="reflection-text" class="text-xs text-green-800 italic"></p>
+            <div id="feedback-box" class="feedback-box hidden" role="status">
+                <h4 id="feedback-title" class="feedback-title"></h4>
+                <p id="feedback-text" class="feedback-body"></p>
+
+                <div id="reflection-box" class="reflection-box hidden">
+                    <span class="reflection-label">💡 נקודה לרפלקציה לימודית:</span>
+                    <p id="reflection-text" class="reflection-body"></p>
                 </div>
             </div>
 
-            <!-- חלונית מורה + פתרונות נסתרים -->
-            <div class="flex flex-col items-start gap-3">
-                <button onclick="unlockTeacherAnswers()" class="teacher-panel-badge">
-                    <i data-lucide="lock" class="w-4 h-4 text-amber-400"></i>
-                    <span>מורה</span>
-                </button>
-
-                <div id="teacher-answers-box" class="hidden w-full bg-slate-900 border-2 border-green-500 rounded-xl p-5 text-slate-200 text-sm shadow-xl dir-rtl">
-                    <h3 class="text-green-400 font-bold text-base mb-2 flex items-center gap-2">
-                        <i data-lucide="key" class="w-5 h-5"></i> פתרונות מלאים למשימות (חלונית מורה)
-                    </h3>
-                    <ol class="list-decimal list-inside space-y-2 text-xs md:text-sm text-slate-300 font-mono dir-ltr text-left">
-                        <li><span class="text-amber-400">[Static]</span> ip nat inside source static 192.168.1.10 200.100.10.1</li>
-                        <li><span class="text-amber-400">[Static]</span> ip nat inside source static 192.168.1.20 200.100.10.2</li>
-                        <li><span class="text-amber-400">[Static]</span> ip nat inside source static 192.168.1.50 200.100.10.50</li>
-                        <li><span class="text-amber-400">[Dynamic]</span> ip nat inside source list 1 pool MY_POOL</li>
-                        <li><span class="text-amber-400">[Dynamic]</span> ip nat inside source list 10 pool OFFICE_POOL</li>
-                        <li><span class="text-amber-400">[Dynamic]</span> ip nat inside source list 5 pool GUEST_POOL</li>
-                        <li><span class="text-amber-400">[PAT]</span> ip nat inside source list 1 interface GigabitEthernet0/0 overload</li>
-                        <li><span class="text-amber-400">[PAT]</span> ip nat inside source list 20 interface Serial0/1/0 overload</li>
-                        <li><span class="text-amber-400">[PAT]</span> ip nat inside source list 1 pool NET_POOL overload</li>
-                        <li><span class="text-amber-400">[Interface]</span> ip nat inside</li>
-                    </ol>
-                </div>
+            <!-- חלונית מורה נסתרת -->
+            <div id="teacher-answers-box" class="teacher-answers hidden">
+                <h3>🔑 פתרונות מלאים למשימות (חלונית מורה)</h3>
+                <ol dir="ltr">
+                    <li><span class="ans-tag">[Static]</span> ip nat inside source static 192.168.1.10 200.100.10.1</li>
+                    <li><span class="ans-tag">[Static]</span> ip nat inside source static 192.168.1.20 200.100.10.2</li>
+                    <li><span class="ans-tag">[Static]</span> ip nat inside source static 192.168.1.50 200.100.10.50</li>
+                    <li><span class="ans-tag">[Dynamic]</span> ip nat inside source list 1 pool MY_POOL</li>
+                    <li><span class="ans-tag">[Dynamic]</span> ip nat inside source list 10 pool OFFICE_POOL</li>
+                    <li><span class="ans-tag">[Dynamic]</span> ip nat inside source list 5 pool GUEST_POOL</li>
+                    <li><span class="ans-tag">[PAT]</span> ip nat inside source list 1 interface GigabitEthernet0/0 overload</li>
+                    <li><span class="ans-tag">[PAT]</span> ip nat inside source list 20 interface Serial0/1/0 overload</li>
+                    <li><span class="ans-tag">[PAT]</span> ip nat inside source list 1 pool NET_POOL overload</li>
+                    <li><span class="ans-tag">[Interface]</span> ip nat inside</li>
+                    <li><span class="ans-tag">[PAT]</span> ip nat inside source list 30 interface GigabitEthernet0/1 overload</li>
+                </ol>
             </div>
 
         </div>
     </main>
 
+    <footer>
+        <p style="margin:0">© 2026 אקדמיית האחוואנים — סימולטור NAT &amp; PAT מתקדם</p>
+        <button onclick="resetProgress()">אפס התקדמות לשלב 1</button>
+    </footer>
+
     <!-- מודאל הצגת תמונה מוגדלת בגודל מלא -->
-    <div id="imageModal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[150] hidden flex items-center justify-center p-4 md:p-8 transition-opacity duration-300" onclick="closeImageModal()">
-        <div class="relative max-w-full max-h-full flex items-center justify-center" onclick="event.stopPropagation()">
-            <button onclick="closeImageModal()" class="absolute -top-12 right-0 text-white hover:text-amber-400 transition-colors bg-slate-800/80 p-2 rounded-full cursor-pointer flex items-center gap-1 text-xs font-bold px-3">
-                <span>סגור</span>
-                <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
-            <img id="modalFullImage" src="" alt="Full size topology" class="max-w-[95vw] max-h-[90vh] object-contain rounded-xl shadow-2xl border border-slate-700">
+    <div id="lightbox-modal" class="overlay hidden" onclick="handleLightboxBackdrop(event)" role="dialog" aria-modal="true" aria-label="תרשים רשת מוגדל">
+        <div class="lightbox-scroll" id="lightbox-scroll">
+            <img id="lightbox-img" src="https://lh3.googleusercontent.com/d/1bQ_xoRwNzWYF3SMIxGDf3YNzqO8YMtvx=s0" alt="תרשים רשת מוגדל" onclick="event.stopPropagation()">
+        </div>
+        <div class="lightbox-bar">
+            <button onclick="zoomLightbox(0.25)">🔍 הגדל</button>
+            <button onclick="zoomLightbox(-0.25)">🔍 הקטן</button>
+            <button onclick="resetLightboxZoom()">איפוס</button>
+            <button class="close" onclick="closeLightbox()">סגור חלון</button>
         </div>
     </div>
 
-    <!-- כפתור עזרה צף -->
-    <div class="fixed bottom-6 left-6 z-50 pointer-events-auto">
-        <button id="openHelpModalBtn" class="flex items-center gap-3 bg-gradient-to-r from-red-700 to-red-900 hover:from-red-800 hover:to-red-950 text-white font-bold py-2.5 px-5 rounded-full shadow-2xl transition-all duration-300 transform hover:scale-105 border border-amber-400/40 cursor-pointer">
-            <div class="w-9 h-9 rounded-full border-2 border-amber-300 overflow-hidden bg-slate-950 flex-shrink-0 shadow">
-                <img src="https://lh3.googleusercontent.com/d/1BHxytxfATgrv3wpk_8slqpRX08p2Dzml" alt="Help Avatar" class="w-full h-full object-cover">
-            </div>
-            <span>בוט עזרה אישי</span>
+    <div id="toast" class="toast" role="status"></div>
+
+    <!-- בוט עזרה אישי צף -->
+    <div class="bot collapsed" id="botWidget">
+        <button class="bot-fab" onclick="setBot(true)" aria-label="פתח בוט עזרה אישי">
+            <img src="https://lh3.googleusercontent.com/d/1BHxytxfATgrv3wpk_8slqpRX08p2Dzml=s0" alt="בוט עזרה אישי">
         </button>
-    </div>
-
-    <!-- חלונית עזרה צפה (Modal) -->
-    <div id="helpModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4 transition-all duration-300 pointer-events-auto">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-sm w-full text-center relative shadow-2xl transform scale-95 transition-transform duration-300" id="helpModalContent">
-            <button id="closeHelpModalBtn" class="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors p-1.5 rounded-lg hover:bg-slate-800 cursor-pointer">
-                <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
-            
-            <div class="w-20 h-20 rounded-full mx-auto mb-4 border-2 border-amber-400 p-1 bg-slate-950 shadow-lg overflow-hidden crazy-avatar">
-                <img src="https://lh3.googleusercontent.com/d/1BHxytxfATgrv3wpk_8slqpRX08p2Dzml" alt="Help Avatar" class="w-full h-full object-cover rounded-full">
+        <div class="bot-card">
+            <div class="bot-top">
+                <span>בוט עזרה אישי מחובר</span>
+                <button onclick="setBot(false)" aria-label="סגור">✕</button>
             </div>
-
-            <h3 class="text-lg font-black text-white mb-2">סתבכת עם הפקודה?</h3>
-            <p class="text-sm text-slate-400 mb-6 leading-relaxed">הבוט האישי של השיעור מוכן לעזור לך להבין את הרעיון שמאחורי הגדרת ה-<bdi dir="ltr">NAT</bdi> ולהנחות אותך!</p>
-            
-            <a href="https://gemini.google.com/gem/167016ac4a4b/66c3b83daa7940ef?usp=sharing" target="_blank" class="w-full flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black py-3 px-4 rounded-xl transition-all duration-200 shadow-lg cursor-pointer">
-                <span>התחל שיחה עם הבוט</span>
-                <i data-lucide="external-link" class="w-4 h-4"></i>
-            </a>
+            <div class="bot-body">
+                <img src="https://lh3.googleusercontent.com/d/1BHxytxfATgrv3wpk_8slqpRX08p2Dzml=s0" alt="בוט עזרה אישי">
+                <p><b>סתבכת עם הפקודה? 👋</b><br>הבוט האישי של השיעור מוכן לעזור לך להבין את הרעיון שמאחורי הגדרת ה-<span class="english-term-box">NAT</span> ולהנחות אותך!</p>
+                <a class="bot-link" href="https://gemini.google.com/gem/167016ac4a4b/66c3b83daa7940ef?usp=sharing" target="_blank" rel="noopener">התחל שיחה עם הבוט</a>
+            </div>
         </div>
     </div>
 
     <!-- לוגיקת JavaScript -->
     <script>
+        const DEFAULT_DRIVE_ID = "1bQ_xoRwNzWYF3SMIxGDf3YNzqO8YMtvx";
+        const PAT_EXERCISE_DRIVE_ID = "19qO6vP76VotCe9lpvuNewXNDURdAUyII";
+
         const levels = [
             {
+                shortTitle: "1. Static NAT (שרת 192.168.1.10)",
                 type: "static",
-                mission: 'משימה 1 (<span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">Static NAT</span>): עליך לאפשר גישה קבועה מבחוץ לשרת הארגוני <span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">192.168.1.10</span>. קשר אותו באופן סטטי לכתובת הציבורית החיצונית <span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">200.100.10.1</span>.',
+                driveId: DEFAULT_DRIVE_ID,
+                mission: 'משימה 1 (<span class="english-term-box">Static NAT</span>): עליך לאפשר גישה קבועה מבחוץ לשרת הארגוני <span class="english-term-box">192.168.1.10</span>. קשר אותו באופן סטטי לכתובת הציבורית החיצונית <span class="english-term-box">200.100.10.1</span>.',
                 correct: ["ip", "nat", "inside", "source", "static", "192.168.1.10", "200.100.10.1"],
                 src: "192.168.1.10",
                 dest: "200.100.10.1",
                 outsideLocal: "172.16.0.1",
                 outsideGlobal: "172.16.0.1",
                 prompt: "Router(config)#",
-                reflection: 'למה <span dir="ltr" class="font-mono font-bold">Static NAT</span>? מכיוון שהוא מקיים מיפוי חד-חד-ערכי (1:1) קבוע, המתאים במיוחד לשרתים פומביים בארגון.'
+                reflection: 'למה <span class="english-term-box">Static NAT</span>? מכיוון שהוא מקיים מיפוי חד-חד-ערכי (1:1) קבוע, המתאים במיוחד לשרתים פומביים בארגון.'
             },
             {
+                shortTitle: "2. Static NAT (שרת Web)",
                 type: "static",
-                mission: 'משימה 2 (<span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">Static NAT</span>): הגדר תרגום קבוע עבור שרת ה-<bdi dir="ltr">Web</bdi> הפנימי <span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">192.168.1.20</span>, כך שיופיע באינטרנט תחת הכתובת <span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">200.100.10.2</span>.',
+                driveId: DEFAULT_DRIVE_ID,
+                mission: 'משימה 2 (<span class="english-term-box">Static NAT</span>): הגדר תרגום קבוע עבור שרת ה-<span class="english-term-box">Web</span> הפנימי <span class="english-term-box">192.168.1.20</span>, כך שיופיע באינטרנט תחת הכתובת <span class="english-term-box">200.100.10.2</span>.',
                 correct: ["ip", "nat", "inside", "source", "static", "192.168.1.20", "200.100.10.2"],
                 src: "192.168.1.20",
                 dest: "200.100.10.2",
                 outsideLocal: "172.16.0.1",
                 outsideGlobal: "172.16.0.1",
                 prompt: "Router(config)#",
-                reflection: '<span dir="ltr" class="font-mono font-bold">Static NAT</span> מבטיח שכתובת ה-<bdi dir="ltr">IP</bdi> הציבורית לא תשתנה אף פעם, מה שמאפשר לשרתי <bdi dir="ltr">DNS</bdi> חיצוניים להפנות אליו גולשים באופן יציב.'
+                reflection: '<span class="english-term-box">Static NAT</span> מבטיח שכתובת ה-<span class="english-term-box">IP</span> הציבורית לא תשתנה אף פעם, מה שמאפשר לשרתי <span class="english-term-box">DNS</span> חיצוניים להפנות אליו גולשים באופן יציב.'
             },
             {
+                shortTitle: "3. Static NAT (מחשב ניהול)",
                 type: "static",
-                mission: 'משימה 3 (<span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">Static NAT</span>): מחשב ניהול רגיש שכתובתו <span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">192.168.1.50</span> חייב לקבל ייצוג ציבורי קבוע. קשר אותו סטטית לכתובת <span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">200.100.10.50</span>.',
+                driveId: DEFAULT_DRIVE_ID,
+                mission: 'משימה 3 (<span class="english-term-box">Static NAT</span>): מחשב ניהול רגיש שכתובתו <span class="english-term-box">192.168.1.50</span> חייב לקבל ייצוג ציבורי קבוע. קשר אותו סטטית לכתובת <span class="english-term-box">200.100.10.50</span>.',
                 correct: ["ip", "nat", "inside", "source", "static", "192.168.1.50", "200.100.10.50"],
                 src: "192.168.1.50",
                 dest: "200.100.10.50",
                 outsideLocal: "172.16.0.1",
                 outsideGlobal: "172.16.0.1",
                 prompt: "Router(config)#",
-                reflection: 'מיפוי סטטי מעניק גישה דו-כיוונית: גם תנועה שיוצאת מהמחשב וגם תנועה שיזומות מבחוץ יגיעו ליעד המדויק.'
+                reflection: 'מיפוי סטטי מעניק גישה דו-כיוונית: גם תנועה שיוצאת מהמחשב וגם תנועה שיזומה מבחוץ יגיעו ליעד המדויק.'
             },
             {
+                shortTitle: "4. Dynamic NAT (MY_POOL)",
                 type: "dynamic",
-                mission: 'משימה 4 (<span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">Dynamic NAT</span>): הגדר <bdi dir="ltr">NAT</bdi> דינמי שיקשר בין העמדות ב-<span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">Access-List 1</span> לבין בריכת הכתובות הציבוריות <span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">MY_POOL</span>.',
+                driveId: DEFAULT_DRIVE_ID,
+                mission: 'משימה 4 (<span class="english-term-box">Dynamic NAT</span>): הגדר <span class="english-term-box">NAT</span> דינמי שיקשר בין העמדות ב-<span class="english-term-box">Access-List 1</span> לבין בריכת הכתובות הציבוריות <span class="english-term-box">MY_POOL</span>.',
                 correct: ["ip", "nat", "inside", "source", "list", "1", "pool", "MY_POOL"],
                 src: "ACL 1",
                 dest: "MY_POOL",
                 outsideLocal: "ANY",
                 outsideGlobal: "ANY",
                 prompt: "Router(config)#",
-                reflection: 'ב-<span dir="ltr" class="font-mono font-bold">Dynamic NAT</span>, הכתובות הציבוריות מוקצות לפי כלל "כל הקודם זוכה" מתוך הבריכה (<bdi dir="ltr">Pool</bdi>) ומשתחררות בגמר התקשורת.'
+                reflection: 'ב-<span class="english-term-box">Dynamic NAT</span>, הכתובות הציבוריות מוקצות לפי כלל "כל הקודם זוכה" מתוך הבריכה (<span class="english-term-box">Pool</span>) ומשתחררות בגמר התקשורת.'
             },
             {
+                shortTitle: "5. Dynamic NAT (OFFICE_POOL)",
                 type: "dynamic",
-                mission: 'משימה 5 (<span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">Dynamic NAT</span>): חבר את עמדות הקצה המוגדרות ב-<span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">access-list 10</span> אל בריכת הכתובות <span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">OFFICE_POOL</span>.',
+                driveId: DEFAULT_DRIVE_ID,
+                mission: 'משימה 5 (<span class="english-term-box">Dynamic NAT</span>): חבר את עמדות הקצה המוגדרות ב-<span class="english-term-box">access-list 10</span> אל בריכת הכתובות <span class="english-term-box">OFFICE_POOL</span>.',
                 correct: ["ip", "nat", "inside", "source", "list", "10", "pool", "OFFICE_POOL"],
                 src: "ACL 10",
                 dest: "OFFICE_POOL",
                 outsideLocal: "ANY",
                 outsideGlobal: "ANY",
                 prompt: "Router(config)#",
-                reflection: 'רשימת הגישה (<bdi dir="ltr">ACL</bdi>) מנהלת את ההרשאות - רק כתובות שמוגדרות ב-<bdi dir="ltr">ACL</bdi> יורשו לקבל תרגום מתוך בריכת הכתובות.'
+                reflection: 'רשימת הגישה (<span class="english-term-box">ACL</span>) מנהלת את ההרשאות — רק כתובות שמוגדרות ב-<span class="english-term-box">ACL</span> יורשו לקבל תרגום מתוך בריכת הכתובות.'
             },
             {
+                shortTitle: "6. Dynamic NAT (GUEST_POOL)",
                 type: "dynamic",
-                mission: 'משימה 6 (<span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">Dynamic NAT</span>): קשר את רשימת הכתובות של רשת האורחים (<span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">access-list 5</span>) אל בריכת הכתובות <span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">GUEST_POOL</span>.',
+                driveId: DEFAULT_DRIVE_ID,
+                mission: 'משימה 6 (<span class="english-term-box">Dynamic NAT</span>): קשר את רשימת הכתובות של רשת האורחים (<span class="english-term-box">access-list 5</span>) אל בריכת הכתובות <span class="english-term-box">GUEST_POOL</span>.',
                 correct: ["ip", "nat", "inside", "source", "list", "5", "pool", "GUEST_POOL"],
                 src: "ACL 5",
                 dest: "GUEST_POOL",
                 outsideLocal: "ANY",
                 outsideGlobal: "ANY",
                 prompt: "Router(config)#",
-                reflection: 'אם כמות המחשבים שיוצאים לרשת עולה על מספר הכתובות ב-<bdi dir="ltr">Pool</bdi>, מחשבים נוספים ייחסמו עד שכתובת תתפנה!'
+                reflection: 'אם כמות המחשבים שיוצאים לרשת עולה על מספר הכתובות ב-<span class="english-term-box">Pool</span>, מחשבים נוספים ייחסמו עד שכתובת תתפנה!'
             },
             {
+                shortTitle: "7. PAT / Overload (Gi0/0)",
                 type: "pat",
-                mission: 'משימה 7 (<span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">PAT / Overload</span>): הגדר תרגום מסוג <bdi dir="ltr">Overload</bdi>. קשר את עמדות <span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">access-list 1</span> לממשק היציאה <span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">GigabitEthernet0/0</span>.',
+                driveId: DEFAULT_DRIVE_ID,
+                mission: 'משימה 7 (<span class="english-term-box">PAT / Overload</span>): הגדר תרגום מסוג <span class="english-term-box">Overload</span>. קשר את עמדות <span class="english-term-box">access-list 1</span> לממשק היציאה <span class="english-term-box">GigabitEthernet0/0</span>.',
                 correct: ["ip", "nat", "inside", "source", "list", "1", "interface", "GigabitEthernet0/0", "overload"],
                 src: "ACL 1",
                 dest: "Gi0/0 (PAT)",
                 outsideLocal: "ANY",
                 outsideGlobal: "ANY",
                 prompt: "Router(config)#",
-                reflection: '<span dir="ltr" class="font-mono font-bold">PAT (Port Address Translation)</span> משתמש במספרי פורטים שונים כדי לאפשר למאות תחנות לשתף כתובת <bdi dir="ltr">IP</bdi> ציבורית אחת בלבד!'
+                reflection: '<span class="english-term-box">PAT (Port Address Translation)</span> משתמש במספרי פורטים שונים כדי לאפשר למאות תחנות לשתף כתובת <span class="english-term-box">IP</span> ציבורית אחת בלבד!'
             },
             {
+                shortTitle: "8. PAT / Overload (Serial0/1/0)",
                 type: "pat",
-                mission: 'משימה 8 (<span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">PAT / Overload</span>): אפשר לעובדים המוגדרים ב-<span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">access-list 20</span> לצאת לאינטרנט דרך ממשק <span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">Serial0/1/0</span> באמצעות <bdi dir="ltr">Overload</bdi>.',
+                driveId: DEFAULT_DRIVE_ID,
+                mission: 'משימה 8 (<span class="english-term-box">PAT / Overload</span>): אפשר לעובדים המוגדרים ב-<span class="english-term-box">access-list 20</span> לצאת לאינטרנט דרך ממשק <span class="english-term-box">Serial0/1/0</span> באמצעות <span class="english-term-box">Overload</span>.',
                 correct: ["ip", "nat", "inside", "source", "list", "20", "interface", "Serial0/1/0", "overload"],
                 src: "ACL 20",
                 dest: "Se0/1/0 (PAT)",
                 outsideLocal: "ANY",
                 outsideGlobal: "ANY",
                 prompt: "Router(config)#",
-                reflection: 'מילת המפתח <span dir="ltr" class="font-mono font-bold">overload</span> היא זו שמודיעה לנתב לעקוב אחר מספרי הפורטים בשכבת התעבורה (<bdi dir="ltr">Layer 4</bdi>).'
+                reflection: 'מילת המפתח <span class="english-term-box">overload</span> היא זו שמודיעה לנתב לעקוב אחר מספרי הפורטים בשכבת התעבורה (<span class="english-term-box">Layer 4</span>).'
             },
             {
+                shortTitle: "9. PAT עם Pool (NET_POOL)",
                 type: "pat",
-                mission: 'משימה 9 (<span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">PAT / Overload</span> מבוסס <bdi dir="ltr">Pool</bdi>): הגדר תרגום <bdi dir="ltr">Overload</bdi> עבור <span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">access-list 1</span> מול בריכת הכתובות <span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">NET_POOL</span>.',
+                driveId: DEFAULT_DRIVE_ID,
+                mission: 'משימה 9 (<span class="english-term-box">PAT / Overload</span> מבוסס <span class="english-term-box">Pool</span>): הגדר תרגום <span class="english-term-box">Overload</span> עבור <span class="english-term-box">access-list 1</span> מול בריכת הכתובות <span class="english-term-box">NET_POOL</span>.',
                 correct: ["ip", "nat", "inside", "source", "list", "1", "pool", "NET_POOL", "overload"],
                 src: "ACL 1",
                 dest: "NET_POOL (PAT)",
                 outsideLocal: "ANY",
                 outsideGlobal: "ANY",
                 prompt: "Router(config)#",
-                reflection: 'שילוב של <bdi dir="ltr">Pool</bdi> עם <bdi dir="ltr">Overload</bdi> מעניק שפע של כתובות ופורטים, מתאים במיוחד לארגוני ענק עם אלפי משתמשים.'
+                reflection: 'שילוב של <span class="english-term-box">Pool</span> עם <span class="english-term-box">Overload</span> מעניק שפע של כתובות ופורטים, מתאים במיוחד לארגוני ענק עם אלפי משתמשים.'
             },
             {
+                shortTitle: "10. כיווניות ממשק (ip nat inside)",
                 type: "interface",
-                mission: 'משימה 10 (כיווניות ממשק): הגדר את הממשק הפנימי <span dir="ltr" class="font-mono bg-red-100 text-red-900 px-1 rounded">GigabitEthernet0/1</span> המחובר ל-<bdi dir="ltr">LAN</bdi> כממשק ה-<bdi dir="ltr">Inside</bdi> של ה-<bdi dir="ltr">NAT</bdi>.',
+                driveId: DEFAULT_DRIVE_ID,
+                mission: 'משימה 10 (כיווניות ממשק): הגדר את הממשק הפנימי <span class="english-term-box">GigabitEthernet0/1</span> המחובר ל-<span class="english-term-box">LAN</span> כממשק ה-<span class="english-term-box">Inside</span> של ה-<span class="english-term-box">NAT</span>.',
                 correct: ["ip", "nat", "inside"],
                 src: "LAN (Gi0/1)",
                 dest: "NAT Inside",
                 outsideLocal: "---",
                 outsideGlobal: "---",
                 prompt: "Router(config-if)#",
-                reflection: 'ללא הגדרת <span dir="ltr" class="font-mono font-bold">ip nat inside</span> ו-<span dir="ltr" class="font-mono font-bold">ip nat outside</span> על הממשקים, הנתב לא ידע איפה לבצע את התרגום בפועל!'
+                reflection: 'ללא הגדרת <span class="english-term-box">ip nat inside</span> ו-<span class="english-term-box">ip nat outside</span> על הממשקים, הנתב לא ידע איפה לבצע את התרגום בפועל!'
+            },
+            {
+                shortTitle: "11. PAT / Overload (תרגיל חדש)",
+                type: "pat",
+                driveId: PAT_EXERCISE_DRIVE_ID,
+                mission: 'משימה 11 (<span class="english-term-box">PAT / Overload</span>): בהתאם לתרשים המוצג, הגדר תרגום כתובות ופורטים (<span class="english-term-box">Overload</span>) עבור עמדות הרשת הפנימית המוגדרות ב-<span class="english-term-box">access-list 30</span>, כך שייצאו לאינטרנט דרך ממשק היציאה <span class="english-term-box">GigabitEthernet0/1</span>.',
+                correct: ["ip", "nat", "inside", "source", "list", "30", "interface", "GigabitEthernet0/1", "overload"],
+                src: "ACL 30",
+                dest: "Gi0/1 (PAT)",
+                outsideLocal: "ANY",
+                outsideGlobal: "ANY",
+                prompt: "Router(config)#",
+                reflection: 'במנגנון <span class="english-term-box">PAT</span> מבוסס ממשק (<span class="english-term-box">Interface Overload</span>), הנתב מתרגם את כל המחשבים ברשת הפנימית לכתובת ה-<span class="english-term-box">IP</span> של ממשק <span class="english-term-box">GigabitEthernet0/1</span> ומפריד בין התעבורות בעזרת מספרי פורטים.'
             }
         ];
 
         const allWords = [
             "ip", "nat", "inside", "outside", "source", "static", "list", "pool", "interface", "overload",
             "192.168.1.10", "200.100.10.1", "192.168.1.20", "200.100.10.2", "192.168.1.50", "200.100.10.50",
-            "1", "10", "5", "20", "MY_POOL", "OFFICE_POOL", "GUEST_POOL", "NET_POOL",
-            "GigabitEthernet0/0", "Serial0/1/0"
+            "1", "10", "5", "20", "30", "MY_POOL", "OFFICE_POOL", "GUEST_POOL", "NET_POOL",
+            "GigabitEthernet0/0", "GigabitEthernet0/1", "Serial0/1/0"
         ];
 
         let currentLevel = 0;
         let selectedMode = null;
         let userCommand = [];
+        let lightboxScale = 0.9;
+        let toastTimer;
 
-        /* פונקציות לפתיחה וסגירה של תמונה מוגדלת */
-        function openImageModal() {
-            const modal = document.getElementById('imageModal');
-            const fullImg = document.getElementById('modalFullImage');
-            const topImg = document.getElementById('topology-img');
-            
-            fullImg.src = topImg.src;
-            modal.classList.remove('hidden');
+        const DARK_KEY = "nat_sim_dark_mode";
+        const store = {
+            get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+            set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+        };
+
+        function showToast(message) {
+            const t = document.getElementById("toast");
+            t.textContent = message;
+            t.classList.add("show");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.remove("show"), 3000);
         }
 
-        function closeImageModal() {
-            document.getElementById('imageModal').classList.add('hidden');
+        function applyDark(on) {
+            document.body.classList.toggle("dark", on);
+            document.getElementById("darkToggleBtn").textContent = on ? "☀️ מצב יום" : "🌙 מצב לילה";
         }
 
-        /* סגירת מודאל בלחיצה על מקש Esc */
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') {
-                closeImageModal();
+        function toggleDark() {
+            const on = !document.body.classList.contains("dark");
+            applyDark(on);
+            store.set(DARK_KEY, on ? "1" : "0");
+        }
+
+        function setBot(open) {
+            document.getElementById("botWidget").classList.toggle("collapsed", !open);
+        }
+
+        /* טעינת תרשים רשת מ-Google Drive עם מנגנון גיבוי אוטומטי */
+        function loadDiagramForDriveId(driveId) {
+            const topImg = document.getElementById("topology-img");
+            const topIframe = document.getElementById("topology-iframe");
+            const directLink = document.getElementById("drive-direct-link");
+
+            const candidateUrls = [
+                `https://lh3.googleusercontent.com/d/${driveId}=s0`,
+                `https://drive.google.com/thumbnail?id=${driveId}&sz=w1600`,
+                `https://drive.google.com/uc?export=view&id=${driveId}`
+            ];
+
+            let attempt = 0;
+            topIframe.classList.add("hidden");
+            topIframe.src = "about:blank";
+            topImg.classList.remove("hidden");
+
+            topImg.onerror = function () {
+                attempt++;
+                if (attempt < candidateUrls.length) {
+                    topImg.src = candidateUrls[attempt];
+                } else {
+                    topImg.onerror = null;
+                    topImg.classList.add("hidden");
+                    topIframe.src = `https://drive.google.com/file/d/${driveId}/preview`;
+                    topIframe.classList.remove("hidden");
+                }
+            };
+
+            topImg.src = candidateUrls[0];
+            directLink.href = `https://drive.google.com/file/d/${driveId}/view?usp=drivesdk`;
+        }
+
+        /* פונקציות תצוגת תמונה מוגדלת (Lightbox) */
+        function openLightbox() {
+            const topImg = document.getElementById("topology-img");
+            const lbImg = document.getElementById("lightbox-img");
+            const driveId = levels[currentLevel].driveId || DEFAULT_DRIVE_ID;
+            lightboxScale = 0.9;
+
+            if (!topImg.classList.contains("hidden") && topImg.src) {
+                lbImg.src = topImg.src;
+            } else {
+                lbImg.src = `https://drive.google.com/thumbnail?id=${driveId}&sz=w1600`;
+            }
+
+            lbImg.style.width = "90vw";
+            document.getElementById("lightbox-modal").classList.remove("hidden");
+        }
+
+        function closeLightbox() {
+            document.getElementById("lightbox-modal").classList.add("hidden");
+        }
+
+        function handleLightboxBackdrop(e) {
+            if (e.target.id === "lightbox-modal" || e.target.id === "lightbox-scroll") {
+                closeLightbox();
+            }
+        }
+
+        function zoomLightbox(amount) {
+            lightboxScale = Math.min(4, Math.max(0.4, lightboxScale + amount));
+            document.getElementById("lightbox-img").style.width = (lightboxScale * 100) + "vw";
+        }
+
+        function resetLightboxZoom() {
+            lightboxScale = 0.9;
+            document.getElementById("lightbox-img").style.width = "90vw";
+        }
+
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape") {
+                closeLightbox();
             }
         });
 
@@ -474,26 +1497,74 @@
                 const box = document.getElementById("teacher-answers-box");
                 box.classList.toggle("hidden");
                 if (!box.classList.contains("hidden")) {
-                    box.scrollIntoView({ behavior: 'smooth' });
+                    box.scrollIntoView({ behavior: "smooth" });
+                    showToast("חלונית הפתרונות נפתחה");
                 }
             } else if (password !== null) {
                 alert("סיסמה שגויה!");
             }
         }
 
+        function buildLevelSelector() {
+            const sel = document.getElementById("level-jump");
+            sel.innerHTML = "";
+            levels.forEach((lvl, idx) => {
+                const opt = document.createElement("option");
+                opt.value = idx;
+                opt.textContent = lvl.shortTitle;
+                sel.appendChild(opt);
+            });
+        }
+
+        function jumpToLevel(val) {
+            const idx = parseInt(val, 10);
+            if (!isNaN(idx) && idx >= 0 && idx < levels.length) {
+                currentLevel = idx;
+                initLevel();
+            }
+        }
+
+        function prevLevel() {
+            if (currentLevel > 0) {
+                currentLevel--;
+                initLevel();
+            }
+        }
+
+        function nextLevel() {
+            if (currentLevel < levels.length - 1) {
+                currentLevel++;
+                initLevel();
+            }
+        }
+
+        function resetProgress() {
+            currentLevel = 0;
+            initLevel();
+            showToast("הסימולטור אופס לשלב 1");
+        }
+
         function initLevel() {
             userCommand = [];
             selectedMode = null;
-            
-            document.getElementById('level-display').innerText = currentLevel + 1;
-            document.getElementById('total-levels').innerText = levels.length;
-            document.getElementById('mission-text').innerHTML = levels[currentLevel].mission;
-            document.getElementById('src-label').innerText = levels[currentLevel].src;
-            document.getElementById('dest-label').innerText = levels[currentLevel].dest;
-            document.getElementById('outside-local-label').innerText = levels[currentLevel].outsideLocal || "---";
-            document.getElementById('outside-global-label').innerText = levels[currentLevel].outsideGlobal || "---";
-            document.getElementById('prompt-display').innerText = levels[currentLevel].prompt;
-            
+
+            const lvl = levels[currentLevel];
+
+            document.getElementById("level-display").innerText = currentLevel + 1;
+            document.getElementById("total-levels").innerText = levels.length;
+            document.getElementById("level-jump").value = String(currentLevel);
+            document.getElementById("mission-text").innerHTML = lvl.mission;
+            document.getElementById("src-label").innerText = lvl.src;
+            document.getElementById("dest-label").innerText = lvl.dest;
+            document.getElementById("outside-local-label").innerText = lvl.outsideLocal || "---";
+            document.getElementById("outside-global-label").innerText = lvl.outsideGlobal || "---";
+            document.getElementById("prompt-display").innerText = lvl.prompt;
+
+            loadDiagramForDriveId(lvl.driveId || DEFAULT_DRIVE_ID);
+
+            document.getElementById("prev-level-btn").disabled = currentLevel === 0;
+            document.getElementById("next-level-btn").disabled = currentLevel === levels.length - 1;
+
             resetModeButtons();
             updateTerminal();
             generateWordBank();
@@ -503,31 +1574,30 @@
         function setNatMode(mode) {
             selectedMode = mode;
             resetModeButtons();
-            
+
             const btn = document.getElementById(`btn-mode-${mode}`);
-            if(btn) {
-                btn.classList.remove('bg-red-50', 'text-red-900', 'border-red-200');
-                btn.classList.add('bg-red-800', 'text-white', 'border-red-900', 'shadow-md');
+            if (btn) {
+                btn.classList.add("active");
             }
 
-            document.getElementById('selected-mode-tag').innerText = `סוג נבחר: ${mode.toUpperCase()}`;
+            document.getElementById("selected-mode-tag").innerText = `סוג נבחר: ${mode.toUpperCase()}`;
             updateTerminal();
         }
 
         function resetModeButtons() {
-            document.querySelectorAll('.mode-btn').forEach(btn => {
-                btn.className = "mode-btn p-2.5 rounded-lg border text-center transition-all bg-red-50 border-red-200 text-red-900 hover:bg-red-100 font-bold dir-ltr";
+            document.querySelectorAll(".mode-btn").forEach(btn => {
+                btn.classList.remove("active");
             });
-            document.getElementById('selected-mode-tag').innerText = "סוג: טרם נבחר";
+            document.getElementById("selected-mode-tag").innerText = "סוג: טרם נבחר";
         }
 
         function generateWordBank() {
-            const bank = document.getElementById('word-bank');
-            bank.innerHTML = '';
-            
+            const bank = document.getElementById("word-bank");
+            bank.innerHTML = "";
+
             allWords.forEach(word => {
-                const btn = document.createElement('button');
-                btn.className = "bg-red-50 hover:bg-red-700 hover:text-white text-red-900 font-mono text-xs md:text-sm px-3 py-1.5 rounded border border-red-200 shadow-sm transition-all word-btn font-bold cursor-pointer dir-ltr";
+                const btn = document.createElement("button");
+                btn.className = "word-chip dir-ltr";
                 btn.setAttribute("dir", "ltr");
                 btn.innerText = word;
                 btn.onclick = () => addWord(word);
@@ -559,143 +1629,147 @@
         }
 
         function updateTerminal() {
-            const screen = document.getElementById('terminal-screen');
-            screen.innerHTML = '';
+            const screen = document.getElementById("terminal-screen");
+            screen.innerHTML = "";
 
             if (selectedMode) {
-                const modeSpan = document.createElement('span');
-                modeSpan.className = "text-slate-500 font-normal mr-1 select-none text-sm";
+                const modeSpan = document.createElement("span");
+                modeSpan.className = "mode-tag-inline";
                 modeSpan.innerText = `[Mode: ${selectedMode.toUpperCase()}]`;
                 screen.appendChild(modeSpan);
             }
 
             if (userCommand.length === 0) {
-                const emptyCursor = document.createElement('span');
-                emptyCursor.className = "text-amber-400 font-bold animate-pulse";
+                const emptyCursor = document.createElement("span");
+                emptyCursor.className = "cursor-blink";
                 emptyCursor.innerText = "_";
                 screen.appendChild(emptyCursor);
                 return;
             }
 
             userCommand.forEach((word, index) => {
-                const token = document.createElement('span');
-                token.className = "cmd-token bg-slate-900 text-amber-300 hover:text-red-300 font-bold px-1.5 py-0.5 rounded border border-slate-800 cursor-pointer text-base inline-flex items-center gap-1 group";
+                const token = document.createElement("span");
+                token.className = "cmd-token";
                 token.title = "לחץ למחיקת מילה זו";
-                token.innerHTML = `${word}<span class="text-[10px] text-slate-600 group-hover:text-red-400 font-sans">✕</span>`;
+                token.innerHTML = `${word}<span style="font-size:0.7em;opacity:0.7;">✕</span>`;
                 token.onclick = () => removeWordAt(index);
                 screen.appendChild(token);
             });
 
-            const cursor = document.createElement('span');
-            cursor.className = "text-amber-400 font-bold animate-pulse ml-1";
+            const cursor = document.createElement("span");
+            cursor.className = "cursor-blink";
             cursor.innerText = "_";
             screen.appendChild(cursor);
         }
 
         function showFeedback(title, text, isSuccess, reflection = "") {
-            const box = document.getElementById('feedback-box');
-            const titleEl = document.getElementById('feedback-title');
-            const textEl = document.getElementById('feedback-text');
-            const refBox = document.getElementById('reflection-box');
-            const refText = document.getElementById('reflection-text');
-            
+            const box = document.getElementById("feedback-box");
+            const titleEl = document.getElementById("feedback-title");
+            const textEl = document.getElementById("feedback-text");
+            const refBox = document.getElementById("reflection-box");
+            const refText = document.getElementById("reflection-text");
+
+            box.classList.remove("hidden", "ok", "bad");
+
             if (isSuccess) {
-                box.className = "rounded-xl p-5 border mt-2 transition-all bg-green-50 border-green-500 text-green-900 shadow-md";
-                titleEl.innerHTML = `<i data-lucide="check-circle" class="w-5 h-5 text-green-600"></i> ${title}`;
-                
-                if(reflection) {
+                box.classList.add("ok");
+                titleEl.innerHTML = `✅ ${title}`;
+
+                if (reflection) {
                     refText.innerHTML = reflection;
-                    refBox.classList.remove('hidden');
+                    refBox.classList.remove("hidden");
                 } else {
-                    refBox.classList.add('hidden');
+                    refBox.classList.add("hidden");
                 }
             } else {
-                box.className = "rounded-xl p-5 border mt-2 transition-all bg-red-50 border-red-400 text-red-950 shadow-md";
-                titleEl.innerHTML = `<i data-lucide="alert-circle" class="w-5 h-5 text-red-600"></i> ${title}`;
-                refBox.classList.add('hidden');
+                box.classList.add("bad");
+                titleEl.innerHTML = `⚠️ ${title}`;
+                refBox.classList.add("hidden");
             }
-            
+
             textEl.innerHTML = text;
-            box.classList.remove('hidden');
-            if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
         function hideFeedback() {
-            document.getElementById('feedback-box').classList.add('hidden');
+            document.getElementById("feedback-box").classList.add("hidden");
         }
 
         function toggleCheatSheet() {
-            const content = document.getElementById('cheat-sheet-content');
-            const icon = document.getElementById('cheat-sheet-icon');
-            content.classList.toggle('hidden');
-            icon.classList.toggle('rotate-180');
+            const content = document.getElementById("cheat-sheet-content");
+            const icon = document.getElementById("cheat-sheet-icon");
+            const btn = document.getElementById("cheat-toggle-btn");
+            const isHidden = content.classList.toggle("hidden");
+            icon.classList.toggle("open", !isHidden);
+            btn.setAttribute("aria-expanded", String(!isHidden));
         }
 
         function executeCommand() {
             const currentLevelData = levels[currentLevel];
 
             if (!selectedMode) {
-                showFeedback("שימו לב:", 'נא לבחור את סוג מנגנון ה-<bdi dir="ltr">NAT</bdi> המתאים למשימה בלחיצה על אחד מלחצני הבחירה למעלה.', false);
+                showFeedback(
+                    "שימו לב:",
+                    'נא לבחור את סוג מנגנון ה-<span class="english-term-box">NAT</span> המתאים למשימה בלחיצה על אחד מלחצני הבחירה למעלה.',
+                    false
+                );
                 return;
             }
 
             if (selectedMode !== currentLevelData.type) {
-                showFeedback("סוג מנגנון לא תואם", `בחרת במנגנון <span dir="ltr" class="font-mono font-bold">${selectedMode.toUpperCase()}</span> אך המשימה דורשת מנגנון מסוג <span dir="ltr" class="font-mono font-bold">${currentLevelData.type.toUpperCase()}</span>.`, false);
+                showFeedback(
+                    "סוג מנגנון לא תואם",
+                    `בחרת במנגנון <span class="english-term-box">${selectedMode.toUpperCase()}</span> אך המשימה דורשת מנגנון מסוג <span class="english-term-box">${currentLevelData.type.toUpperCase()}</span>.`,
+                    false
+                );
                 return;
             }
 
             const targetAnswer = currentLevelData.correct;
-            
+
             for (let i = 0; i < userCommand.length; i++) {
                 if (userCommand[i] !== targetAnswer[i]) {
-                    showFeedback("שגיאה בתחביר הפקודה", `רכיב מספר ${i+1} בפקודה (<span dir="ltr" class="font-mono font-bold">${userCommand[i]}</span>) אינו במקום הנכון. בדוק את סדר הרכיבים לפי המבנה המבוקש.`, false);
+                    showFeedback(
+                        "שגיאה בתחביר הפקודה",
+                        `רכיב מספר ${i + 1} בפקודה (<span class="english-term-box">${userCommand[i]}</span>) אינו במקום הנכון. בדוק את סדר הרכיבים לפי המבנה המבוקש.`,
+                        false
+                    );
                     return;
                 }
             }
 
             if (userCommand.length < targetAnswer.length) {
-                showFeedback("פקודה חלקית", "התרכובת עד כה נכונה, אך חסרים רכיבים להשלמת הפקודה במלואה.", false);
+                showFeedback(
+                    "פקודה חלקית",
+                    "התרכובת עד כה נכונה, אך חסרים רכיבים להשלמת הפקודה במלואה.",
+                    false
+                );
                 return;
             }
 
-            showFeedback("כל הכבוד! הפקודה בוצעה בהצלחה", "הנתב קיבל את התצורה ועדכן את טבלת התרגום.", true, currentLevelData.reflection);
+            showFeedback(
+                "כל הכבוד! הפקודה בוצעה בהצלחה",
+                "הנתב קיבל את התצורה ועדכן את טבלת התרגום.",
+                true,
+                currentLevelData.reflection
+            );
 
             setTimeout(() => {
                 if (currentLevel < levels.length - 1) {
                     currentLevel++;
                     initLevel();
                 } else {
-                    showFeedback("🏆 אלופה / אלוף! סיימת את כל השלבים!", 'שולט/ת באופן מושלם בכל מנגנוני ה-<bdi dir="ltr">NAT</bdi> וה-<bdi dir="ltr">PAT</bdi> בנתבי <bdi dir="ltr">Cisco</bdi>!', true);
+                    showFeedback(
+                        "🏆 אלופה / אלוף! סיימת את כל השלבים!",
+                        'שולט/ת באופן מושלם בכל מנגנוני ה-<span class="english-term-box">NAT</span> וה-<span class="english-term-box">PAT</span> בנתבי <span class="english-term-box">Cisco</span>!',
+                        true
+                    );
                 }
             }, 3500);
         }
 
-        document.addEventListener('DOMContentLoaded', function() {
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-
-            const modal = document.getElementById('helpModal');
-            const modalContent = document.getElementById('helpModalContent');
-            const openBtn = document.getElementById('openHelpModalBtn');
-            const closeBtn = document.getElementById('closeHelpModalBtn');
-
-            function openModal() {
-                modal.classList.remove('hidden');
-                setTimeout(() => modalContent.classList.remove('scale-95'), 10);
-            }
-
-            function closeModal() {
-                modalContent.classList.add('scale-95');
-                setTimeout(() => modal.classList.add('hidden'), 150);
-            }
-
-            if(openBtn) openBtn.addEventListener('click', openModal);
-            if(closeBtn) closeBtn.addEventListener('click', closeModal);
-            if(modal) {
-                modal.addEventListener('click', (e) => {
-                    if (e.target === modal) closeModal();
-                });
-            }
-
+        document.addEventListener("DOMContentLoaded", function () {
+            applyDark(store.get(DARK_KEY) === "1");
+            buildLevelSelector();
             initLevel();
         });
     </script>
